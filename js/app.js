@@ -120,6 +120,8 @@ window.App = (function () {
   }
 
   // Đặt số đếm trên tên thẻ (vd. số yêu cầu chờ duyệt); 0 thì ẩn.
+  App.moThe = function (id) { moThe(id); };   // vd. nút "Cập nhật ngay" của việc nhắc hồ sơ
+
   App.datDem = function (id, n) {
     demThe[id] = n || 0;
     var e = $('dem-' + id);

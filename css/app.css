@@ -238,3 +238,12 @@ label.btn{cursor:pointer;margin:0}
 .nv-chon-dong small{color:#889}
 .nv-chon-dong.mo{opacity:.6}
 .nv-luot textarea,.nvf textarea{width:100%;box-sizing:border-box}
+
+/* Nhắc cập nhật hồ sơ (phần 3, 29/11/2026) */
+.row.hs-thieu{border-left:3px solid #d32f2f;padding-left:8px;background:#fff7f7}
+.hs-thieu-nhan{display:block;font-size:12.5px;color:#b71c1c;background:#fdeaea;border-radius:6px;padding:2px 6px;margin-top:3px;font-weight:600}
+.hs-thieu-tb{color:#b71c1c;background:#fdeaea;border-radius:8px;padding:8px 10px;font-size:13.5px;margin:4px 0 8px}
+.hs-thieu-chu{color:#b71c1c}
+#hs-thieu-ds{flex-basis:100%;width:100%}
+.hs-chon-the{flex-wrap:wrap}
+.nv-hoso{border-left:4px solid #d32f2f}

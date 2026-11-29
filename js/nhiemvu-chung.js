@@ -6,10 +6,20 @@ window.NVChung = (function () {
   function quaHanChu(n) { return n > 0 ? 'Quá hạn ' + n + ' ngày' : ''; }
 
   function nhanTrangThai(nv) {
+    if (nv.loai === 'hoso') {
+      if (nv.trangThai === 'TraLai') return { chu: 'Bị từ chối: "' + (nv.loiNhan || '') + '"', lop: 'do' };
+      if (nv.trangThai === 'DangLam') return { chu: 'Đang thực hiện · chờ duyệt', lop: 'cho' };
+      return { chu: 'Chưa làm', lop: '' };
+    }
     if (nv.trangThai === 'TraLai') return { chu: 'Bị trả lại: "' + (nv.loiNhan || '') + '"', lop: 'do' };
     if (nv.loai === 'doc') return { chu: 'Chưa đọc', lop: '' };
     if (nv.trangThai === 'DangLam') return { chu: 'Đang thực hiện · Đã tải ' + (nv.soAnh || 0) + ' ảnh', lop: 'cho' };
     return { chu: 'Chưa làm', lop: '' };
+  }
+
+  // Tiêu đề việc tự động nhắc hồ sơ; tenTruong = UI.TEN_TRUONG.
+  function tieuDeHoSo(thieu, tenTruong) {
+    return 'Cập nhật hồ sơ: còn thiếu ' + (thieu || []).map(function (t) { return (tenTruong && tenTruong[t]) || t; }).join(', ');
   }
 
   function laQL(quyen) { return quyen === 'QL' || quyen === 'QT'; }
@@ -44,5 +54,5 @@ window.NVChung = (function () {
     };
   }
 
-  return { taoLuotTai: taoLuotTai, quaHanChu: quaHanChu, nhanTrangThai: nhanTrangThai, demTren: demTren, theMoDau: theMoDau, kiemAnh: kiemAnh, laQL: laQL };
+  return { tieuDeHoSo: tieuDeHoSo, taoLuotTai: taoLuotTai, quaHanChu: quaHanChu, nhanTrangThai: nhanTrangThai, demTren: demTren, theMoDau: theMoDau, kiemAnh: kiemAnh, laQL: laQL };
 })();

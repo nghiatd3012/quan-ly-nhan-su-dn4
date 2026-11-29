@@ -56,7 +56,37 @@
       if (dangXem) sel.value = dangXem;
     });
     var nut = el('button', { type: 'button', id: 'hs-tai-excel', class: 'btn g', text: 'Tải hồ sơ NV (Excel)', onclick: function () { taiExcel(nut); } });
-    return el('div', { class: 'card hs-chon-the' }, [el('label', { for: 'hs-chon', text: 'Xem hồ sơ của', style: 'margin-top:0' }), sel, nut]);
+    var khung = el('div', { id: 'hs-thieu-ds', hidden: true });
+    var nutThieu = el('button', { type: 'button', id: 'hs-ai-thieu', class: 'btn g', text: 'Ai còn thiếu hồ sơ', onclick: function () { aiThieu(nutThieu, khung); } });
+    return el('div', { class: 'card hs-chon-the' }, [el('label', { for: 'hs-chon', text: 'Xem hồ sơ của', style: 'margin-top:0' }), sel, nut, nutThieu, khung]);
+  }
+
+  // QL/QT: danh sách NV còn thiếu trường bắt buộc (phần 3). Chỉ tên trường, không có giá trị. Bấm lần nữa để ẩn.
+  function aiThieu(nut, khung) {
+    if (!khung.hidden) { khung.hidden = true; return; }
+    nut.disabled = true;
+    Api.goi('hoSo.thieu').then(function (kq) {
+      nut.disabled = false;
+      UI.xoa(khung).hidden = false;
+      if (!kq.ok) { if (kq.loi !== 'HET_PHIEN') khung.appendChild(el('p', { class: 'loi-the', text: kq.thongBao || 'Không tải được danh sách' })); return; }
+      var ten = function (ds) { return ds.map(function (t) { return UI.TEN_TRUONG[t] || t; }).join(', '); };
+      if (!kq.ds.length) { khung.appendChild(el('p', { class: 'thanh-cong', text: 'Mọi nhân viên đã đủ hồ sơ bắt buộc 👍' })); return; }
+      khung.appendChild(el('p', { class: 'hint', text: kq.ds.length + ' người còn thiếu hồ sơ bắt buộc. Bấm tên để xem hồ sơ.' }));
+      var bang = el('table', { class: 'du-lieu' }, [el('thead', null, [el('tr', null,
+        ['Tên', 'Chức vụ', 'Nơi làm việc', 'Còn thiếu', 'Đang chờ duyệt'].map(function (x) { return el('th', { text: x }); }))])]);
+      var than = el('tbody');
+      kq.ds.forEach(function (n) {
+        var conThieu = n.thieu.filter(function (t) { return n.cho.indexOf(t) < 0; });
+        than.appendChild(el('tr', { dataset: { ma: n.ma } }, [
+          el('td', null, [el('a', { href: '#', text: n.ten || n.ma, onclick: function (ev) {
+            ev.preventDefault(); var s = UI.$('hs-chon'); s.value = n.ma; s.dispatchEvent(new Event('change'));
+          } })]),
+          el('td', { text: n.chucVu }), el('td', { text: n.noiLamViec }),
+          el('td', { class: 'hs-thieu-chu', text: ten(conThieu) || '—' }), el('td', { text: ten(n.cho) || '—' })]));
+      });
+      bang.appendChild(than);
+      khung.appendChild(el('div', { class: 'cuon' }, [bang]));
+    });
   }
 
   // QL/QT tải file Excel hồ sơ tất cả NV đang làm, đủ mọi trường (người dùng chốt 27/11/2026).
@@ -88,7 +118,7 @@
         if (kq.loi !== 'HET_PHIEN') than.appendChild(el('div', { class: 'card loi-the', text: kq.thongBao || 'Không tải được hồ sơ' }));
         return;
       }
-      veHoSo(than, kq.hoSo, kq.yeuCau || {}, !ma);
+      veHoSo(than, kq.hoSo, kq.yeuCau || {}, !ma, kq.thieu || []);
       if (thongBao) UI.$('hs-thong-bao').textContent = thongBao;
     });
   }
@@ -98,7 +128,9 @@
   var SUA_HIEN = UI.TRUONG_SUA.filter(hien);   // các trường NV được sửa, trừ trường ẩn
   var CA_NHAN = SUA_HIEN.filter(function (t) { return UI.TRUONG_CONG_VIEC.indexOf(t) < 0; });
 
-  function veHoSo(than, hs, yc, laCuaToi) {
+  function veHoSo(than, hs, yc, laCuaToi, thieu) {
+    // trường bắt buộc còn trống và chưa gửi giá trị chờ duyệt → viền đỏ "Còn thiếu" (phần 3)
+    function conThieu(t) { var y = yc[t]; return thieu.indexOf(t) >= 0 && !(y && y.TrangThai === 'Cho' && y.Moi); }
     var cv = el('div', { class: 'card', id: 'hs-congviec', dataset: { ma: hs.MaNV } },
       [el('h3', { text: 'Thông tin công việc' })]);
     UI.TRUONG_KHOA.filter(hien).forEach(function (t) {
@@ -119,12 +151,17 @@
         } else if (y && y.TrangThai === 'TuChoi') {
           b = el('span', null, [giaTri(hs[t]), el('span', { class: 'rej', text: 'Bị từ chối' + (y.LyDo ? ': ' + y.LyDo : '') })]);
         } else b = giaTri(hs[t]);
-        return UI.dong(UI.TEN_TRUONG[t], b, { dataset: { truong: t } });
+        if (conThieu(t)) b = el('span', null, [b, el('span', { class: 'hs-thieu-nhan', text: 'Còn thiếu' })]);
+        return UI.dong(UI.TEN_TRUONG[t], b, { class: 'row' + (conThieu(t) ? ' hs-thieu' : ''), dataset: { truong: t } });
       }
       // Email, Mã C2C, Mã CH, User đấu nối, User Mplus2: hiện ở mục công việc (NV vẫn sửa qua nút Sửa)
       Array.prototype.slice.call(cv.querySelectorAll('[data-cv-sua]')).forEach(function (x) { x.remove(); });
       UI.TRUONG_CONG_VIEC.forEach(function (t) { var d = oXem(t); d.dataset.cvSua = '1'; cv.appendChild(d); });
       CA_NHAN.forEach(function (t) { cn.appendChild(oXem(t)); });
+      var soThieu = SUA_HIEN.filter(conThieu).length;
+      if (soThieu) cn.insertBefore(el('p', { class: 'hs-thieu-tb', text: laCuaToi
+        ? 'Còn ' + soThieu + ' thông tin bắt buộc chưa có (viền đỏ). Bấm ✏️ Sửa để bổ sung rồi Gửi duyệt.'
+        : 'Còn ' + soThieu + ' thông tin bắt buộc chưa có (viền đỏ).' }), cn.children[1] || null);
       cn.appendChild(tb);
     }
 
@@ -150,7 +187,7 @@
             placeholder: t === 'NgaySinh' ? 'dd/mm/yyyy' : null });
         }
         o.value = v;
-        cn.appendChild(el('div', { class: 'row sua', dataset: { truong: t } }, [el('label', { for: id, text: UI.TEN_TRUONG[t], style: 'margin:0' }), o]));
+        cn.appendChild(el('div', { class: 'row sua' + (conThieu(t) ? ' hs-thieu' : ''), dataset: { truong: t } }, [el('label', { for: id, text: UI.TEN_TRUONG[t], style: 'margin:0' }), o]));
       });
       var loi = el('div', { id: 'hs-loi', class: 'loi', role: 'alert' });
       var gui = el('button', { type: 'button', id: 'hs-gui', class: 'btn', text: 'Gửi duyệt' });
@@ -176,13 +213,15 @@
           tai(than, kq.soYeuCau ? 'Đã gửi ' + kq.soYeuCau + ' thay đổi, chờ quản trị duyệt.' : 'Không có thay đổi mới.');
         });
       });
-      var dau = cn.querySelector('[data-o]');
-      if (dau) dau.focus();
+      var dau = cn.querySelector('.hs-thieu [data-o]') || cn.querySelector('[data-o]');
+      if (dau) { dau.focus(); if (dau.scrollIntoView) dau.scrollIntoView({ block: 'center' }); }
     }
 
     veXem();
     than.appendChild(cv);
     than.appendChild(cn);
+    // từ nút "Cập nhật ngay" của việc nhắc hồ sơ: mở thẳng màn sửa, con trỏ ở ô thiếu đầu tiên
+    if (laCuaToi && App.moHoSoSua) { App.moHoSoSua = false; veSua(); }
 
     if (!laCuaToi && App.nguoiDung.quyen === 'QT') {
       var nut = el('button', { type: 'button', id: 'hs-dat-lai-mk', class: 'btn g', text: '🔑 Đặt lại mật khẩu' });

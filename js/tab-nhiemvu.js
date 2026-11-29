@@ -83,7 +83,26 @@ window.NhiemVu = (function () {
     });
   }
 
+  // Việc tự động "Cập nhật hồ sơ" (phần 3): không có hạn/người giao; nút mở thẻ Thông tin cá nhân.
+  function theHoSo(nv) {
+    var tt = N.nhanTrangThai(nv), ten = UI.TEN_TRUONG;
+    var the = el('div', { class: 'card nv-viec nv-hoso', dataset: { id: 'hoso' } }, [
+      el('h3', { text: N.tieuDeHoSo(nv.thieu.filter(function (t) { return nv.cho.indexOf(t) < 0; }).concat(nv.cho), ten) }),
+      el('div', { class: 'nv-tt ' + tt.lop, text: tt.chu })
+    ]);
+    if (nv.cho.length && nv.trangThai !== 'DangLam')
+      the.appendChild(el('p', { class: 'hint', text: 'Đang chờ duyệt: ' + nv.cho.map(function (t) { return ten[t] || t; }).join(', ') }));
+    the.appendChild(el('p', { class: 'nv-mo-ta', text: nv.trangThai === 'DangLam'
+      ? 'Bạn đã gửi đủ thông tin, việc này tự xong khi quản trị duyệt.'
+      : 'Vào Thông tin cá nhân → ✏️ Sửa, điền các ô còn thiếu rồi bấm Gửi duyệt.' }));
+    if (nv.trangThai !== 'DangLam')
+      the.appendChild(el('div', { class: 'hd-lenh' }, [el('button', { type: 'button', class: 'btn', id: 'nv-hoso-cap-nhat', text: 'Cập nhật ngay',
+        onclick: function () { App.moHoSoSua = true; App.moThe('hoso'); } })]));
+    return the;
+  }
+
   function theViec(nv, anhCanNap) {
+    if (nv.loai === 'hoso') return theHoSo(nv);
     var tt = N.nhanTrangThai(nv), qh = N.quaHanChu(nv.quaHan);
     var phu = [];
     if (nv.han) phu.push(el('span', { class: qh ? 'nv-qh' : '', text: 'Hạn ' + ngayHan(nv.han) + (qh ? ' · ' + qh : '') }));
