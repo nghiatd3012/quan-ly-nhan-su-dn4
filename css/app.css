@@ -22,6 +22,7 @@ input:focus,select:focus{outline:2px solid #0b4ea2;outline-offset:0;border-color
 .top b{display:block;font-size:16px}
 .top small{opacity:.85;font-size:12.5px}
 .lenh{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
+.top .lk{color:#fff;opacity:.95;font-size:13px;font-weight:600;padding:3px 0}
 .lk{background:none;border:0;color:#fff;opacity:.9;font-size:12.5px;padding:2px 0;text-decoration:underline}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid #e2e6ee;position:sticky;top:0;z-index:2}
 .tab{border:0;padding:7px 12px;border-radius:999px;background:#eef2f8;color:#334;white-space:nowrap;font-size:13.5px}
